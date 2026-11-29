@@ -252,4 +252,13 @@ class DictionaryDirectoryResolverTest {
             "1 0 254:64 /user /data_mirror/data_ce/null rw - f2fs",
         )) rejects { policy.parseMounts(line) }
     }
+
+    @Test fun ignoresUnrelatedEncodedMountsOutsideDataAndMirror() {
+        val mounts = records(
+            userZeroMount(),
+            "99 1 8:1 / /mnt/media_rw/My\\040USB rw - vfat /dev/block/sda1 rw",
+            "100 1 0:30 /foo\\040(deleted) /mnt/deleted rw - tmpfs tmpfs rw",
+        )
+        assertEquals("/data", certify(mounts).backing)
+    }
 }

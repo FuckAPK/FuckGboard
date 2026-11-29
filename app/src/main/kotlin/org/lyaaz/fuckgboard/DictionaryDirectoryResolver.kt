@@ -165,7 +165,7 @@ internal object DictionaryDirectoryPolicy {
     }
 
     fun parseMounts(text: String): List<Mount> {
-        val mounts = text.lineSequence().filter { it.isNotEmpty() }.map { line ->
+        val mounts = text.lineSequence().filter { it.isNotEmpty() }.mapNotNull { line ->
             val fields = line.split(' ')
             val separator = fields.indexOf("-")
             ensure(separator >= 6 && fields.size == separator + 4, "Malformed mount record")
@@ -175,13 +175,23 @@ internal object DictionaryDirectoryPolicy {
             val major = device[0].toLongOrNull()
             val minor = device[1].toLongOrNull()
             ensure(major != null && major >= 0 && minor != null && minor >= 0, "Malformed mount device")
-            // Encoded/unusual records cannot be used to prove fixed Android CE paths.
-            ensure(cleanPath(fields[3]) && cleanPath(fields[4]), "Unsupported mount path")
-            Mount(major!!, minor!!, fields[3], fields[4], fields[separator + 1])
+            val root = fields[3]
+            val point = fields[4]
+            if (!cleanPath(root) || !cleanPath(point)) {
+                // Ignore unrelated mount entries that contain kernel-escaped characters (e.g. \040
+                // for spaces on external storage) while still rejecting encoded paths near /data or
+                // /data_mirror where they could obscure CE mount proofs.
+                if (relevantToCeProof(point)) throw IOException("Unsupported mount path")
+                return@mapNotNull null
+            }
+            Mount(major!!, minor!!, root, point, fields[separator + 1])
         }.toList()
         ensure(mounts.isNotEmpty(), "Missing mount records")
         return mounts
     }
+
+    private fun relevantToCeProof(point: String): Boolean =
+        point == "/" || point.startsWith("/data")
 
     private fun backing(path: String, mount: Mount): String {
         val suffix = path.removePrefix(mount.point).trimStart('/')
