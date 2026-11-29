@@ -84,19 +84,23 @@ class DictionaryUserService @Keep constructor(private val context: Context) : ID
                 throw Failure("SOURCE")
             }
         } else request.command(targetOverride = target)
-        val worker = shell ?: try {
-            // Root Shizuku keeps its inherited namespace; no su, nsenter or mount changes.
-            Shell.Builder.create().setContext(context).setTimeout(10).build("/system/bin/sh").also {
-                if (!it.isRoot) {
-                    it.close()
-                    throw Failure("ROOT")
+        val worker = shell?.takeIf { it.isRoot && it.isAlive } ?: run {
+            shell?.close()
+            shell = null
+            try {
+                // Root Shizuku keeps its inherited namespace; no su, nsenter or mount changes.
+                Shell.Builder.create().setContext(context).setTimeout(10).build("/system/bin/sh").also {
+                    if (!it.isRoot) {
+                        it.close()
+                        throw Failure("ROOT")
+                    }
+                    shell = it
                 }
-                shell = it
+            } catch (failure: Failure) {
+                throw failure
+            } catch (_: Exception) {
+                throw Failure("SERVICE")
             }
-        } catch (failure: Failure) {
-            throw failure
-        } catch (_: Exception) {
-            throw Failure("SERVICE")
         }
         if (!worker.isRoot || !worker.isAlive) throw Failure("SERVICE")
         val out = ArrayList<String>()
