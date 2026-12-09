@@ -154,6 +154,7 @@ class DictionaryViewModel(application: Application, savedState: SavedStateHandle
     // --- Navigation ---
 
     internal fun navigateTo(route: AppRoute) {
+        if (route != AppRoute.BuildStudio) closeSourcePreview()
         if (route == AppRoute.Settings) refreshStorageStats()
         state = state.copy(route = route)
     }
@@ -181,6 +182,7 @@ class DictionaryViewModel(application: Application, savedState: SavedStateHandle
             }
             AppRoute.BuildStudio, is AppRoute.PatchDetail, AppRoute.Settings -> {
                 closeLookup()
+                closeSourcePreview()
                 state = state.copy(route = AppRoute.Overview)
                 true
             }
@@ -603,7 +605,9 @@ class DictionaryViewModel(application: Application, savedState: SavedStateHandle
     internal fun closeSourcePreview() {
         previewJob?.cancel()
         previewJob = null
-        state = state.copy(sourcePreview = SourcePreviewUiState())
+        if (state.sourcePreview != SourcePreviewUiState()) {
+            state = state.copy(sourcePreview = SourcePreviewUiState())
+        }
     }
 
     private fun loadSourcePreview(sourceId: String, query: String) {
@@ -662,6 +666,7 @@ class DictionaryViewModel(application: Application, savedState: SavedStateHandle
     }
 
     internal fun removeSource(id: String) {
+        if (state.sourcePreview.sourceId == id) closeSourcePreview()
         viewModelScope.launch(Dispatchers.IO) {
             val updated = recipeStore.removeSource(id)
             withContext(Dispatchers.Main) {
@@ -683,6 +688,7 @@ class DictionaryViewModel(application: Application, savedState: SavedStateHandle
     internal fun startBuild() {
         val pack = state.baselines["zh_CN"] ?: return
         if (!pack.hasRequiredCompileFiles || state.recipe.activeSources.isEmpty()) return
+        closeSourcePreview()
         val request = BuildJobRequest(
             accessMode = state.accessMode,
             pack = pack,

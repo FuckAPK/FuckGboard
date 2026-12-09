@@ -638,7 +638,6 @@ private fun SourceItemRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (canPreview) Modifier.clickable(enabled = enabled, onClick = onPreview) else Modifier)
             .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
