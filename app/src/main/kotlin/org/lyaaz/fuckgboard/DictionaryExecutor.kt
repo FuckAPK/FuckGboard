@@ -4,7 +4,7 @@ import java.io.Closeable
 
 /** A choice made by the manager UI, never by the Gboard hook. */
 enum class DictionaryAccessMode { DIRECT_ROOT, ROOT_SHIZUKU }
-enum class DictionaryAction { LIST, IMPORT, DELETE }
+enum class DictionaryAction { LIST, IMPORT, DELETE, INSPECT_BASELINES, STAGE_BASELINE, RESTART_GBOARD }
 
 data class DictionaryTarget(val dataDir: String, val uid: Int)
 
@@ -31,6 +31,15 @@ data class DictionaryRequest(
         DictionaryAction.DELETE -> DictionaryCommands.delete(
             targetOverride.dataDir, language, targetOverride.uid, requireNotNull(name),
         )
+        DictionaryAction.INSPECT_BASELINES -> DictionaryCommands.inspectBaselines(targetOverride.dataDir)
+        DictionaryAction.STAGE_BASELINE -> {
+            val (packDir, fileName) = requireNotNull(DictionaryCommands.parseBaselineSpec(requireNotNull(name)))
+            DictionaryCommands.stageBaseline(
+                targetOverride.dataDir, packDir, fileName, requireNotNull(sourceOverride),
+                destinationDescriptor = sourceDescriptorOverride,
+            )
+        }
+        DictionaryAction.RESTART_GBOARD -> DictionaryCommands.restartGboard()
     }
 }
 

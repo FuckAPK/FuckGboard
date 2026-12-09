@@ -64,26 +64,41 @@ class DictionaryUserService @Keep constructor(private val context: Context) : ID
     private fun run(request: DictionaryRequest): Bundle {
         val resolver = DictionaryDirectoryResolver()
         val target = resolve(resolver, request.target, GBOARD_PACKAGE)
-        val command = if (request.action == DictionaryAction.IMPORT) {
-            val ownData = File(context.applicationInfo.dataDir)
-            val ownTarget = DictionaryTarget(ownData.absolutePath, context.applicationInfo.uid)
-            val physicalData = File(resolve(resolver, ownTarget, context.packageName).dataDir)
-            val securityContext = if (target.dataDir != request.target.dataDir) {
+        val command = when (request.action) {
+            DictionaryAction.IMPORT -> {
+                val ownData = File(context.applicationInfo.dataDir)
+                val ownTarget = DictionaryTarget(ownData.absolutePath, context.applicationInfo.uid)
+                val physicalData = File(resolve(resolver, ownTarget, context.packageName).dataDir)
+                val securityContext = if (target.dataDir != request.target.dataDir) {
+                    try {
+                        resolver.securityContext(target)
+                    } catch (_: IOException) {
+                        throw Failure("MIRROR")
+                    }
+                } else null
                 try {
-                    resolver.securityContext(target)
-                } catch (_: IOException) {
-                    throw Failure("MIRROR")
+                    DictionaryServiceValidation.importCommand(
+                        request, ownData, ownTarget.uid, targetOverride = target, ownPhysicalData = physicalData,
+                        targetContext = securityContext,
+                    )
+                } catch (_: IllegalArgumentException) {
+                    throw Failure("SOURCE")
                 }
-            } else null
-            try {
-                DictionaryServiceValidation.importCommand(
-                    request, ownData, ownTarget.uid, targetOverride = target, ownPhysicalData = physicalData,
-                    targetContext = securityContext,
-                )
-            } catch (_: IllegalArgumentException) {
-                throw Failure("SOURCE")
             }
-        } else request.command(targetOverride = target)
+            DictionaryAction.STAGE_BASELINE -> {
+                val ownData = File(context.applicationInfo.dataDir)
+                val ownTarget = DictionaryTarget(ownData.absolutePath, context.applicationInfo.uid)
+                val physicalData = File(resolve(resolver, ownTarget, context.packageName).dataDir)
+                try {
+                    DictionaryServiceValidation.stageBaselineCommand(
+                        request, ownData, ownTarget.uid, targetOverride = target, ownPhysicalData = physicalData,
+                    )
+                } catch (_: IllegalArgumentException) {
+                    throw Failure("SOURCE")
+                }
+            }
+            else -> request.command(targetOverride = target)
+        }
         val worker = shell?.takeIf { it.isRoot && it.isAlive } ?: run {
             shell?.close()
             shell = null

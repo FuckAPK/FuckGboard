@@ -3,10 +3,52 @@ package org.lyaaz.fuckgboard
 /** The same commands are exercised by desktop shell fixtures; no Android dependencies here. */
 internal object DictionaryCommands {
     const val TEMP_PREFIX = ".fuckgboard-import-"
+    const val GBOARD_PACKAGE = "com.google.android.inputmethod.latin"
+    val BASELINE_REQUIRED_FILES = listOf(
+        "pinyin_system_dictionary",
+        "pinyin_token_v_3",
+        "pinyin_fuzzy_expansion_default",
+        "pinyin_bigram",
+    )
+    val BASELINE_OPTIONAL_FILES = listOf(
+        "tokens_shuangpin_flypy",
+    )
+    val BASELINE_ALLOWED_FILES = (BASELINE_REQUIRED_FILES + BASELINE_OPTIONAL_FILES).toSet()
     private val languagePattern = Regex("[a-z]{2,3}(?:_[A-Z][a-z]{3})?(?:_(?:[A-Z]{2}|[0-9]{3}))?")
+    private val packDirPattern = Regex("[a-z]{2,3}(?:_[A-Z][a-z]{3})?(?:_(?:[A-Z]{2}|[0-9]{3}))?_[A-Za-z0-9._-]+")
     private val contextPattern = Regex("u:object_r:[A-Za-z0-9_]+:s0(?::c[0-9]+(?:[,.]c[0-9]+)*)?")
 
     fun validLanguage(value: String): Boolean = languagePattern.matches(value)
+
+    fun validPackDir(value: String): Boolean = packDirPattern.matches(value) &&
+        !value.contains("..") && value.none { it == '/' || it == '\\' || it.isISOControl() }
+
+    /** Validates "<packDir>/<fileName>" where fileName is in the read-only baseline allowlist. */
+    fun parseBaselineSpec(value: String): Pair<String, String>? {
+        val slash = value.indexOf('/')
+        if (slash <= 0 || slash != value.lastIndexOf('/')) return null
+        val packDir = value.substring(0, slash)
+        val fileName = value.substring(slash + 1)
+        if (!validPackDir(packDir) || fileName !in BASELINE_ALLOWED_FILES) return null
+        return packDir to fileName
+    }
+
+    fun languagePrefixOfPack(packName: String): String? {
+        val parts = packName.split('_')
+        val language = parts[0]
+        if (parts.size < 2 || language.length !in 2..3 || language.any { it !in 'a'..'z' }) return null
+        var end = 1
+        val script = parts[end]
+        if (script.length == 4 && script[0] in 'A'..'Z' && script.drop(1).all { it in 'a'..'z' }) end++
+        if (end < parts.size) {
+            val region = parts[end]
+            if (region.length == 2 && region.all { it in 'A'..'Z' } ||
+                region.length == 3 && region.all { it in '0'..'9' }) end++
+        }
+        if (end == parts.size || parts.any { it.isEmpty() } ||
+            packName.any { it != '_' && it != '-' && it != '.' && !it.isLetterOrDigit() }) return null
+        return parts.take(end).joinToString("_")
+    }
 
     fun validSecurityContext(value: String): Boolean = contextPattern.matches(value)
 
@@ -147,4 +189,91 @@ internal object DictionaryCommands {
             )
         """.trimIndent()
     }
+
+    private fun officialHmmdictionaryPreamble(dataDir: String, missingIsEmpty: Boolean): String {
+        require(dataDir.startsWith('/') && !dataDir.contains('\u0000'))
+        return """
+            (
+            export LC_ALL=C
+            fail() { printf 'FG_ERROR:%s\n' "${'$'}1" >&2; exit 1; }
+            cd -P ${quote(dataDir)} || fail DIRECTORY
+            for part in files superpacks hmmdictionary; do
+                [ ! -L "./${'$'}part" ] || fail LINK
+                if [ ! -e "./${'$'}part" ]; then
+                    ${if (missingIsEmpty) "exit 0" else "fail TARGET"}
+                fi
+                [ -d "./${'$'}part" ] || fail DIRECTORY
+                expected="${'$'}(pwd -P)/${'$'}part"
+                cd -P "./${'$'}part" || fail DIRECTORY
+                [ "${'$'}(pwd -P)" = "${'$'}expected" ] || fail LINK
+            done
+        """.trimIndent() + "\n"
+    }
+
+    /** Lists official hmmdictionary packs and hashes of allowlisted baseline dependency files. */
+    fun inspectBaselines(dataDir: String): String {
+        val fileChecks = BASELINE_ALLOWED_FILES.joinToString("\n") { fileName ->
+            """
+                f=${quote("./$fileName")}
+                if [ ! -L "${'$'}f" ] && [ -f "${'$'}f" ]; then
+                    fsize=${'$'}(stat -c '%s' -- "${'$'}f") || fail IO
+                    fhash=${'$'}(sha256sum -- "${'$'}f" | cut -d' ' -f1) || fail IO
+                    printf 'FILE\t%s\t%s\t%s\t%s\n' "${'$'}pack" ${quote(fileName)} "${'$'}fsize" "${'$'}fhash"
+                fi
+            """.trimIndent()
+        }
+        return officialHmmdictionaryPreamble(dataDir, missingIsEmpty = true) + """
+            root_dir="${'$'}(pwd -P)"
+            for entry in ./*; do
+                [ ! -L "${'$'}entry" ] && [ -d "${'$'}entry" ] || continue
+                pack=${'$'}{entry#./}
+                case "${'$'}pack" in
+                    *\\*|*[[:cntrl:]]*|*..*|*/*) continue ;;
+                esac
+                mtime=${'$'}(stat -c '%Y' -- "${'$'}entry") || fail IO
+                printf 'PACK\t%s\t%s\n' "${'$'}pack" "${'$'}mtime"
+                (
+                    cd -P "./${'$'}pack" || exit 0
+                    [ "${'$'}(pwd -P)" = "${'$'}root_dir/${'$'}pack" ] || fail LINK
+                    $fileChecks
+                ) || exit 1
+            done
+            )
+        """.trimIndent()
+    }
+
+    /** Copies one allowlisted read-only official baseline file into a caller-owned staging file. */
+    fun stageBaseline(
+        dataDir: String,
+        packDir: String,
+        fileName: String,
+        destination: String,
+        destinationDescriptor: Int? = null,
+    ): String {
+        require(validPackDir(packDir))
+        require(fileName in BASELINE_ALLOWED_FILES)
+        require(destination.startsWith('/') && !destination.contains('\u0000'))
+        require(destinationDescriptor == null || destinationDescriptor == 4)
+        val redirect = if (destinationDescriptor == 4) ">&4 4>&4" else "> ${quote(destination)}"
+        return officialHmmdictionaryPreamble(dataDir, missingIsEmpty = false) + """
+            [ ! -L ${quote("./$packDir")} ] && [ -d ${quote("./$packDir")} ] || fail TARGET
+            expected="${'$'}(pwd -P)/${packDir}"
+            cd -P ${quote("./$packDir")} || fail DIRECTORY
+            [ "${'$'}(pwd -P)" = "${'$'}expected" ] || fail LINK
+            src=${quote("./$fileName")}
+            [ ! -L "${'$'}src" ] || fail LINK
+            [ -f "${'$'}src" ] || fail TARGET
+            cat -- "${'$'}src" $redirect || fail COPY
+            )
+        """.trimIndent()
+    }
+
+    /** Explicitly stops Gboard so newly written overlay files take effect on next launch. */
+    fun restartGboard(): String = """
+        (
+        export LC_ALL=C
+        fail() { printf 'FG_ERROR:%s\n' "${'$'}1" >&2; exit 1; }
+        am force-stop $GBOARD_PACKAGE || fail IO
+        )
+    """.trimIndent()
 }

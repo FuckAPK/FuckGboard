@@ -297,4 +297,41 @@ class DictionaryCommandsTest {
         }
         assertFalse(File(directory, "dictionary").exists())
     }
+
+    @Test fun inspectBaselinesAndStageBaselineOperateOnOfficialPacksOnly() {
+        val packDir = File(data, "files/superpacks/hmmdictionary/zh_CN_2026081806").apply { check(mkdirs()) }
+        val mainDict = File(packDir, "pinyin_system_dictionary").apply { writeText("official-main") }
+        File(packDir, "pinyin_token_v_3").apply { writeText("official-token") }
+        File(packDir, "pinyin_fuzzy_expansion_default").apply { writeText("official-fuzzy") }
+        File(packDir, "pinyin_bigram").apply { writeText("official-bigram") }
+        File(packDir, "unrelated_secret").apply { writeText("do-not-expose") }
+
+        val inspected = run(DictionaryCommands.inspectBaselines(data.absolutePath))
+        assertEquals(inspected.output, 0, inspected.code)
+        assertTrue(inspected.output, inspected.output.contains("PACK\tzh_CN_2026081806\t"))
+        assertTrue(inspected.output, inspected.output.contains("FILE\tzh_CN_2026081806\tpinyin_system_dictionary\t${mainDict.length()}\t"))
+        assertFalse(inspected.output, inspected.output.contains("unrelated_secret"))
+
+        val staged = temporary.newFile("baseline-out.tmp")
+        val copied = run(DictionaryCommands.stageBaseline(
+            data.absolutePath, "zh_CN_2026081806", "pinyin_system_dictionary", staged.absolutePath,
+        ))
+        assertEquals(copied.output, 0, copied.code)
+        assertEquals("official-main", staged.readText())
+    }
+
+    @Test fun stageBaselineRejectsSymlinksAndUnlistedFiles() {
+        val packDir = File(data, "files/superpacks/hmmdictionary/zh_CN_2026081806").apply { check(mkdirs()) }
+        val outside = temporary.newFile("secret").apply { writeText("secret") }
+        Files.createSymbolicLink(File(packDir, "pinyin_system_dictionary").toPath(), outside.toPath())
+        val staged = temporary.newFile("baseline-out.tmp")
+        expectFailure(
+            DictionaryCommands.stageBaseline(
+                data.absolutePath, "zh_CN_2026081806", "pinyin_system_dictionary", staged.absolutePath,
+            ),
+            "LINK",
+        )
+        assertEquals(null, DictionaryCommands.parseBaselineSpec("zh_CN_2026081806/unrelated"))
+        assertEquals(null, DictionaryCommands.parseBaselineSpec("../zh_CN_2026081806/pinyin_system_dictionary"))
+    }
 }

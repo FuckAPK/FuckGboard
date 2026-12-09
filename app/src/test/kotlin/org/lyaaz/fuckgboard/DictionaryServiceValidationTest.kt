@@ -282,4 +282,32 @@ class DictionaryServiceValidationTest {
         assertFalse(logicalApp.exists())
         assertFalse(File(physicalTarget.dataDir).exists())
     }
+
+    @Test fun stageBaselineCommandPinsDestinationAndCopiesOfficialFile() {
+        val uid = shellUid()
+        val app = temporary.newFolder("stage-app")
+        val cache = File(app, "cache").apply { check(mkdir()) }
+        val gboard = temporary.newFolder("stage-gboard")
+        val pack = File(gboard, "files/superpacks/hmmdictionary/zh_CN_2026081806").apply { check(mkdirs()) }
+        File(pack, "pinyin_token_v_3").writeText("token-bytes")
+        val dest = File(cache, "baseline-abc.tmp").apply { writeText("") }
+
+        val request = DictionaryRequest(
+            action = DictionaryAction.STAGE_BASELINE,
+            target = DictionaryTarget(gboard.absolutePath, uid),
+            language = "zh_CN",
+            name = "zh_CN_2026081806/pinyin_token_v_3",
+            source = dest.absolutePath,
+        )
+        DictionaryServiceValidation.validate(request, request.target)
+        val cmd = DictionaryServiceValidation.stageBaselineCommand(request, app, uid)
+        val (code, output) = runCommand(cmd)
+        assertEquals(output, 0, code)
+        assertEquals("token-bytes", dest.readText())
+
+        val badRequest = request.copy(name = "zh_CN_2026081806/evil_file")
+        assertThrows(IllegalArgumentException::class.java) {
+            DictionaryServiceValidation.validate(badRequest, request.target)
+        }
+    }
 }
