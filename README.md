@@ -84,7 +84,7 @@
 - JDK 21
 - Android SDK（`compileSdk 37`）
 - Android NDK `29.0.14206865`
-- CMake `3.31.6`
+- CMake `3.22.1+`
 
 ### 常用命令
 
