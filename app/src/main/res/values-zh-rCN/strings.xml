@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Fuck Gboard</string>
-    <string name="app_desc">管理并加载 Gboard 自定义词库资源。</string>
+    <string name="app_desc">管理、构建并加载 Gboard 自定义词库资源。</string>
     <string name="dictionary_title">自定义词库</string>
     <string name="dictionary_access_direct_root">直接 Root</string>
     <string name="dictionary_access_root_shizuku">Root 模式 Shizuku</string>
@@ -14,12 +14,13 @@
     <string name="dictionary_language_hint">例如：zh_CN、zh_TW、ko、zh_Hant_TW</string>
     <string name="dictionary_apply_language">应用</string>
     <string name="dictionary_import">导入词库</string>
+    <string name="dictionary_import_raw">导入裸资源文件</string>
     <string name="dictionary_refresh">刷新</string>
     <string name="dictionary_target">目标位置</string>
     <string name="dictionary_target_pending">成功刷新后显示目标位置。</string>
-    <string name="dictionary_restart_hint">需要 Root 权限。文件名需与原资源一致，导入将覆盖同名文件；更改后请自行重启 Gboard 生效。</string>
-    <string name="dictionary_installed">已安装词库</string>
-    <string name="dictionary_empty">暂无自定义词库</string>
+    <string name="dictionary_restart_hint">需要 Root 权限。文件名需与原资源一致，导入将覆盖同名文件；更改后需重启 Gboard 生效。</string>
+    <string name="dictionary_installed">已安装覆盖</string>
+    <string name="dictionary_empty">暂无自定义词库覆盖</string>
     <string name="dictionary_loading">正在刷新词库…</string>
     <string name="dictionary_picking">等待选择文件…</string>
     <string name="dictionary_importing">正在导入词库…</string>
@@ -36,4 +37,177 @@
     <string name="dictionary_refresh_failed">无法刷新文件列表</string>
     <string name="dictionary_error_title">错误详情</string>
     <string name="dictionary_error_unknown">发生未知错误。</string>
+
+    <!-- Overview & navigation -->
+    <string name="nav_back">返回</string>
+    <string name="nav_settings">设置与权限</string>
+    <string name="nav_more">更多选项</string>
+    <string name="language_other_chip">+ 其他</string>
+    <string name="language_dialog_title">切换语言前缀</string>
+    <string name="action_build_rime">构建 Rime 词库</string>
+    <string name="action_rebuild_rime">重建词库</string>
+    <string name="action_rebuild_for_new_baseline">基于新基线重建</string>
+    <string name="action_restart_gboard">重启 Gboard</string>
+    <string name="action_open_settings">前往权限设置</string>
+    <string name="action_remove_overlay">移除旧覆盖</string>
+    <string name="gboard_restarted">已重启 Gboard</string>
+    <string name="gboard_restarting">正在重启 Gboard…</string>
+    <string name="needs_restart_banner">更改需重启 Gboard 生效</string>
+
+    <!-- Status Hero Card -->
+    <string name="status_unauthorized_title">需要授权访问 Gboard 数据</string>
+    <string name="status_no_baseline_title">未发现 %1$s 官方词库包</string>
+    <string name="status_no_baseline_desc">Gboard 尚未下载该语言的离线词库，或无法读取官方基线目录；仍可使用高级裸文件导入。</string>
+    <string name="status_ready_title">官方基线已就绪</string>
+    <string name="status_ready_desc">官方基线：%1$s · 当前未启用自定义覆盖</string>
+    <string name="status_active_title">已启用自定义覆盖 · 依赖匹配</string>
+    <string name="status_active_desc">官方基线：%1$s · 4 项核心依赖校验一致</string>
+    <string name="status_manual_active_title">已启用手动资源覆盖</string>
+    <string name="status_manual_active_desc">当前目录有 %1$d 个自定义覆盖文件（未记录构建校验清单）</string>
+    <string name="status_drift_title">Gboard 官方基线已更新</string>
+    <string name="status_drift_desc">当前设备基线为 %1$s，与已安装补丁构建时的依赖（%2$s）不一致，建议重新构建或移除旧覆盖。</string>
+    <string name="status_non_zh_hint">端上 Rime 增补目前仅支持 zh_CN 拼音主词库；当前语言支持直接导入裸资源文件。</string>
+
+    <!-- Badges & patch list -->
+    <string name="badge_matched">已匹配</string>
+    <string name="badge_drifted">基线已更新</string>
+    <string name="badge_manual">手动</string>
+    <string name="badge_skipped">自动跳过</string>
+    <string name="badge_ready">可标定</string>
+    <string name="patch_summary_counts">%1$s · +%2$s 词 / +%3$s 读音</string>
+    <string name="patch_summary_size">%1$s (%2$s) · %3$s</string>
+    <string name="patch_manual_subtitle">裸资源覆盖 · %1$s</string>
+
+    <!-- Build Studio -->
+    <string name="studio_title">构建拼音词库</string>
+    <string name="studio_baseline_title">目标官方基线</string>
+    <string name="studio_baseline_meta">%1$s · 主词库 %2$s</string>
+    <string name="studio_baseline_missing">未检测到完整的 zh_CN 官方基线（需包含主词库、拼音表、展开表和 bigram）</string>
+    <string name="studio_sources_header">词库来源（越靠前优先级越高）</string>
+    <string name="studio_add_sources">添加</string>
+    <string name="studio_sources_empty">尚未添加词库。支持导入 Rime (.dict.yaml)、搜狗细胞词库 (.scel) 及通用文本词库 (.txt/.tsv)。</string>
+    <string name="studio_source_usable">%1$s 条有效权重 · %2$s</string>
+    <string name="studio_source_fixed_usable">%1$s 条带注音 · %2$s</string>
+    <string name="studio_skip_constant">权重均为常量 %1$s，无法自动标定（可点击下方指定固定优先级）</string>
+    <string name="studio_skip_sequential">权重为 1..%1$s 连续序号而非真实词频（建议指定固定优先级）</string>
+    <string name="studio_skip_too_few">仅 %1$d 条有效词条，不足 64 个自动标定锚点（建议指定固定优先级）</string>
+    <string name="studio_skip_no_reading">缺少拼音注音，构建时将自动跳过</string>
+    <string name="studio_skip_no_weights">无有效权重，无法自动标定（可点击下方指定固定优先级）</string>
+    <string name="studio_skip_schema">格式无法解析：%1$s</string>
+    <string name="format_badge_rime">Rime</string>
+    <string name="format_badge_scel">搜狗 .scel</string>
+    <string name="format_badge_text">文本</string>
+    <string name="tier_action_set">指定固定优先级</string>
+    <string name="tier_action_change">优先级：%1$s</string>
+    <string name="tier_badge_format">固定 · %1$s</string>
+    <string name="tier_dialog_title">手动指定固定优先级</string>
+    <string name="tier_dialog_hint">为“%1$s”中的所有新词条分配固定代价（已有原词组合不会被覆盖）。</string>
+    <string name="tier_low_title">补充词（低优先 · 推荐）</string>
+    <string name="tier_low_desc">代价 240 · 适合雾凇 ext、搜狗细胞词库，只在原词库缺词时补位，不顶掉常用词</string>
+    <string name="tier_medium_title">常规词（中优先）</string>
+    <string name="tier_medium_desc">代价 200 · 适合高频专业术语词库</string>
+    <string name="tier_high_title">个人置顶（高优先）</string>
+    <string name="tier_high_desc">代价 155 · 仅建议用于 2,000 条以内的个人专有名词/常用短语</string>
+    <string name="tier_clear_auto">恢复自动标定 / 跳过</string>
+    <string name="tier_short_low">补充词</string>
+    <string name="tier_short_medium">常规词</string>
+    <string name="tier_short_high">置顶</string>
+    <string name="preview_action">预览词条</string>
+    <string name="preview_search_hint">搜索词语或拼音</string>
+    <string name="preview_empty">没有匹配的词条</string>
+    <string name="preview_footer_full">共 %1$s 条词条</string>
+    <string name="preview_footer_truncated">仅展示前 %1$d 条匹配项（可通过上方搜索过滤）</string>
+    <string name="preview_close">关闭</string>
+    <string name="preview_set_priority">设置优先级</string>
+    <string name="studio_move_up">上移</string>
+    <string name="studio_move_down">下移</string>
+    <string name="studio_remove_source">移除</string>
+    <string name="studio_duplicate_title">已存在同名词库</string>
+    <string name="studio_duplicate_message">列表中已有“%1$s”，是否替换更新并保留原有优先级？</string>
+    <string name="studio_duplicate_replace">替换更新</string>
+    <string name="studio_duplicate_keep_both">另存为新来源</string>
+    <string name="studio_policy_header">增补策略</string>
+    <string name="studio_budget_title">新词数量上限</string>
+    <string name="studio_budget_hint">保留全部原词与原代价；优先补齐旧词新读音与单字，再按低代价择优增补。</string>
+    <string name="studio_budget_zero">仅补读音 (0)</string>
+    <string name="studio_budget_50k">保守 5 万</string>
+    <string name="studio_budget_100k">推荐 10 万</string>
+    <string name="studio_budget_unlimited">全部</string>
+    <string name="studio_budget_custom">自定义</string>
+    <string name="studio_budget_custom_label">自定义新词上限（0 或正整数）</string>
+    <string name="studio_advanced_title">高级选项（最低权重门槛：%1$s）</string>
+    <string name="studio_min_weight_title">最低正权重门槛</string>
+    <string name="studio_min_weight_summary">低于该值的词条会被排除；同时作用于回归标定锚点筛选（默认 0）。</string>
+    <string name="studio_footer_ready">参与构建：%1$d 个来源 · 约 %2$s 条原始记录</string>
+    <string name="studio_footer_no_sources">请至少启用 1 个可标定或已指定固定优先级的词库来源</string>
+    <string name="studio_start_build">开始构建</string>
+    <string name="studio_importing_sources">正在剖析导入的词库…</string>
+
+    <!-- Build Run & Review -->
+    <string name="run_title_building">正在构建词库</string>
+    <string name="run_title_review">构建完成 · 审阅结果</string>
+    <string name="run_title_failed">构建未完成</string>
+    <string name="run_stage_verify_baseline">校验官方基线结构与 CRC16</string>
+    <string name="run_stage_stage_inputs">解析与去重 Rime 词条</string>
+    <string name="run_stage_calibrate">对数回归标定权重与预算裁剪</string>
+    <string name="run_stage_merge">重建 MARISA 索引与候选图</string>
+    <string name="run_stage_verify_output">全量离线校验原词保持与输出 CRC</string>
+    <string name="run_cancel_build">取消构建</string>
+    <string name="run_cancel_confirm_title">取消正在进行的构建？</string>
+    <string name="run_cancel_confirm_message">将中止构建并清理临时文件，不会影响当前已安装的词库。</string>
+    <string name="run_back_to_studio">返回修改配置</string>
+    <string name="run_discard">放弃产物</string>
+    <string name="run_install">安装到 Gboard</string>
+    <string name="run_installing">正在写入 Gboard…</string>
+    <string name="run_installed_notice">词库已安装，重启 Gboard 后生效</string>
+    <string name="run_review_banner">全量离线校验已通过（尚未写入 Gboard）</string>
+    <string name="run_notification_channel">词库构建任务</string>
+    <string name="run_notification_title">正在构建 Gboard 词库</string>
+
+    <!-- Metrics & Details -->
+    <string name="detail_title">词库详情</string>
+    <string name="metric_original_words">原词全量保留</string>
+    <string name="metric_new_words">新增表面词</string>
+    <string name="metric_new_readings">旧词补音 / 新词读音</string>
+    <string name="metric_size_delta">主词库体积</string>
+    <string name="detail_baseline_deps">基线依赖实时核对（%1$s）</string>
+    <string name="detail_dep_match">一致</string>
+    <string name="detail_dep_mismatch">已更新</string>
+    <string name="detail_dep_unknown">未检测到</string>
+    <string name="detail_sources_title">构建来源清单</string>
+    <string name="detail_calibration_title">标定质量明细（%1$d 组模型）</string>
+    <string name="detail_calibration_row">%1$s · %2$s：锚点 %3$d · MAE %4$s（基线 %5$s）</string>
+    <string name="detail_bucket_all">总体回退</string>
+    <string name="detail_bucket_1">1 字</string>
+    <string name="detail_bucket_2">2 字</string>
+    <string name="detail_bucket_3">3 字</string>
+    <string name="detail_bucket_4">4 字及以上</string>
+    <string name="detail_skipped_title">过滤与预算裁剪说明</string>
+    <string name="detail_skipped_title_existing">过滤与裁剪说明（原词库已有 %1$s 条）</string>
+    <string name="detail_skipped_summary">原词库已收录（保留原代价）：%1$s 条 · 预算外未入选：%2$s 条 · 不支持音节：%3$d 条 · 调整旧词基准：%4$d 个 · 复用原 LM ID：%5$d 个 · 耗时 %6$s</string>
+    <string name="detail_lookup_title">离线试查词库</string>
+    <string name="detail_lookup_summary">按全拼或小鹤双拼查看静态词表候选与代价</string>
+    <string name="detail_lookup_unavailable">本地试查缓存不可用，请重新构建后使用。</string>
+    <string name="detail_delete_button">删除此词库覆盖</string>
+
+    <!-- Offline Lookup Dialog -->
+    <string name="lookup_title">离线词库试查</string>
+    <string name="lookup_mode_pinyin">全拼（空格分隔）</string>
+    <string name="lookup_mode_flypy">小鹤双拼</string>
+    <string name="lookup_hint_pinyin">例如：fa bu ri qi 或 ni hao</string>
+    <string name="lookup_hint_flypy">例如：gvmm 或 nihc</string>
+    <string name="lookup_empty">未查到匹配的静态候选词</string>
+    <string name="lookup_disclaimer">仅反映静态词表代价（base + edge），Gboard 实际排序受上下文语言模型影响。</string>
+    <string name="lookup_cost_format">总代价 %1$d（词 %2$d + 边 %3$d）</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">设置与权限</string>
+    <string name="settings_category_access">权限与访问方式</string>
+    <string name="settings_category_gboard">Gboard 操作</string>
+    <string name="settings_category_advanced">高级与存储</string>
+    <string name="settings_restart_summary">显式停止 Gboard 进程以重新加载自定义词库</string>
+    <string name="settings_import_raw_summary">通过系统文件选择器直接覆盖目标目录中的同名内部资源文件</string>
+    <string name="settings_storage_title">清理构建与试查缓存</string>
+    <string name="settings_storage_summary">Rime 源文件：%1$s · 临时/试查缓存：%2$s</string>
+    <string name="settings_cache_cleared">已清理缓存</string>
 </resources>
